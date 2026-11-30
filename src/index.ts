@@ -1,27 +1,48 @@
 import { AppDataSource } from './data-source';
-import { Task } from './entities/Task';
+import {
+  countTasksByStatus,
+  getOverdueTasks,
+  getTasksByProject,
+  getTasksByTag,
+  getTopUsersByCompleted,
+  getUsersWithTaskCounts,
+} from './queries';
 
 async function main() {
   await AppDataSource.initialize();
 
-  for (const meta of AppDataSource.entityMetadatas) {
-    console.log(`\n${meta.name} -> table "${meta.tableName}"`);
+  console.log('\nQ1: tasks for project 2');
+  console.table(
+    (await getTasksByProject(2)).map((t) => ({
+      id: t.id,
+      title: t.title,
+      due: t.dueDate,
+    })),
+  );
 
-    for (const column of meta.columns) {
-      console.log(`  column ${column.propertyName} -> ${column.databaseName}`);
-    }
+  console.log('\nQ2: tasks per status');
+  console.table(await countTasksByStatus());
 
-    for (const relation of meta.relations) {
-      const target = relation.inverseEntityMetadata.name;
-      console.log(
-        `  relation ${relation.propertyName}: ${relation.relationType} ${target}`,
-      );
-    }
-  }
+  console.log('\nQ3: users with task counts');
+  console.table(await getUsersWithTaskCounts());
 
-  const status =
-    AppDataSource.getMetadata(Task).findColumnWithPropertyName('status');
-  console.log('\nstatus enum:', status?.enum, 'type name:', status?.enumName);
+  console.log('\nQ4: tasks tagged "bug"');
+  console.table(
+    (await getTasksByTag('bug')).map((t) => ({ id: t.id, title: t.title })),
+  );
+
+  console.log('\nQ5: overdue tasks');
+  console.table(
+    (await getOverdueTasks()).map((t) => ({
+      id: t.id,
+      title: t.title,
+      due: t.dueDate,
+      assignee: t.assignee?.name ?? null,
+    })),
+  );
+
+  console.log('\nQ6: top 3 users by done tasks');
+  console.table(await getTopUsersByCompleted(3));
 
   await AppDataSource.destroy();
 }
